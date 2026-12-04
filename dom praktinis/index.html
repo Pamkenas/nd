@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vanilla JavaScript and LocalStorage CRUD project</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Vanilla JavaScript and LocalStorage CRUD project</h1>
+
+    <div class="columns">
+      <section class="panel" aria-labelledby="warehouse-title">
+        <h2 id="warehouse-title" class="visually-hidden">Warehouse</h2>
+
+        <form id="product-form" novalidate>
+          <label for="product-id">Product Code</label>
+          <input type="text" id="product-id" inputmode="numeric" placeholder="only numbers..." autocomplete="off">
+
+          <label for="product-name">Product Name</label>
+          <input type="text" id="product-name" autocomplete="off">
+
+          <label for="product-quantity">Product Quantity</label>
+          <input type="text" id="product-quantity" inputmode="numeric" autocomplete="off">
+
+          <div class="buttons">
+            <button type="submit">Insert new</button>
+            <button type="button" id="edit-btn">Edit item</button>
+            <button type="button" id="delete-btn">Delete from LS</button>
+          </div>
+        </form>
+        <p id="product-message" class="message" aria-live="polite" hidden></p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Product Code</th>
+              <th>Product Name</th>
+              <th>Product Quantity</th>
+            </tr>
+          </thead>
+          <tbody id="products-body"></tbody>
+        </table>
+        <p id="products-empty" class="empty">The warehouse is empty.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="find-title">
+        <h2 id="find-title">Find Product by Code</h2>
+
+        <form id="find-form" novalidate>
+          <label for="find-id">Product Code</label>
+          <input type="text" id="find-id" inputmode="numeric" placeholder="only numbers..." autocomplete="off">
+
+          <div class="buttons buttons--center">
+            <button type="submit">Select from LS</button>
+          </div>
+        </form>
+        <p id="cart-message" class="message" aria-live="polite" hidden></p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Product Code</th>
+              <th>Product Name</th>
+              <th>Product Quantity</th>
+            </tr>
+          </thead>
+          <tbody id="cart-body"></tbody>
+        </table>
+        <p id="cart-empty" class="empty">No products selected yet.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
