@@ -1,0 +1,142 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #eef2f5;
+  color: #222;
+}
+
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 20px;
+}
+
+h2 {
+  margin: 28px 0 12px;
+}
+
+.add-form {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.add-form input {
+  padding: 8px 12px;
+  width: 260px;
+  max-width: 100%;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+  font-size: 15px;
+}
+
+button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 15px;
+  color: #fff;
+  background: #28a745;
+}
+
+button:hover {
+  filter: brightness(0.92);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.message {
+  min-height: 20px;
+  margin: 8px 0 0;
+  color: #b00020;
+  font-size: 14px;
+}
+
+.day-picker {
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.day-picker select {
+  margin-left: 6px;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+
+.empty {
+  color: #666;
+  font-style: italic;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.card h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.card p {
+  margin: 4px 0;
+  font-size: 15px;
+}
+
+.card .time {
+  font-size: 13px;
+  color: #666;
+}
+
+.card .icon {
+  font-size: 42px;
+  line-height: 1.1;
+  margin: 6px 0;
+}
+
+.card .status {
+  color: #555;
+}
+
+.card .error {
+  color: #b00020;
+}
+
+.remove-btn {
+  margin-top: 8px;
+  background: #d32f2f;
+  font-size: 13px;
+  padding: 6px 12px;
+}
+
+.source {
+  margin-top: 40px;
+  font-size: 13px;
+  color: #666;
+}
