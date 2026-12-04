@@ -1,20 +1,10 @@
 const API = "http://localhost:3000/api";
-const DEFAULT_CITIES = [
-  "Vilnius",
-  "Kaunas",
-  "Klaipėda",
-  "Šiauliai",
-  "Panevėžys",
-  "Alytus",
-];
+const DEFAULT_CITIES = ["Vilnius", "Kaunas", "Klaipėda", "Šiauliai", "Panevėžys", "Alytus"];
 
 const CONDITIONS = {
   clear: { text: "Giedra", icon: "☀️" },
   "partly-cloudy": { text: "Mažai debesuota", icon: "🌤️" },
-  "cloudy-with-sunny-intervals": {
-    text: "Debesuota, pro debesis prasiskverbia saulė",
-    icon: "⛅",
-  },
+  "cloudy-with-sunny-intervals": { text: "Debesuota, pro debesis prasiskverbia saulė", icon: "⛅" },
   cloudy: { text: "Debesuota", icon: "☁️" },
   fog: { text: "Rūkas", icon: "🌫️" },
   "light-rain": { text: "Silpnas lietus", icon: "🌦️" },
@@ -48,9 +38,12 @@ const forecasts = {};
 
 const normalize = (name) =>
   name.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
-const allCities = () => [...DEFAULT_CITIES, ...added];
 const round = (value) => Math.round(value * 10) / 10;
 const toDate = (str) => new Date(str.replace(" ", "T") + "Z");
+
+function saveCities() {
+  localStorage.setItem("savedCities", JSON.stringify(added));
+}
 
 async function getJson(url) {
   const res = await fetch(url);
@@ -64,10 +57,9 @@ async function findPlace(name) {
 }
 
 async function getForecast(code) {
-  if (!forecasts[code])
-    forecasts[code] = await getJson(
-      `${API}/places/${code}/forecasts/long-term`,
-    );
+  if (!forecasts[code]) {
+    forecasts[code] = await getJson(`${API}/places/${code}/forecasts/long-term`);
+  }
   return forecasts[code];
 }
 
@@ -114,15 +106,11 @@ function createCard(name, removable) {
 
 async function showWeather(card) {
   const body = card.querySelector(".body");
-  body.className = "body";
   try {
     const place = await findPlace(card.dataset.name);
     const data = await getForecast(place.code);
     const f = closestForecast(data.forecastTimestamps, getTarget());
-    const cond = CONDITIONS[f.conditionCode] || {
-      text: f.conditionCode,
-      icon: "❔",
-    };
+    const cond = CONDITIONS[f.conditionCode] || { text: f.conditionCode, icon: "❔" };
     const time = toDate(f.forecastTimeUtc).toLocaleString("lt-LT", {
       weekday: "long",
       day: "numeric",
@@ -137,16 +125,14 @@ async function showWeather(card) {
       <div class="icon">${cond.icon}</div>
       <p class="status">Oro sąlygos: ${cond.text}</p>
       <p class="time">Prognozė: ${time}</p>`;
-  } catch (err) {
+  } catch {
     body.className = "body error";
     body.textContent = "Nepavyko gauti orų duomenų.";
   }
 }
 
 function render() {
-  mainGrid.replaceChildren(
-    ...DEFAULT_CITIES.map((name) => createCard(name, false)),
-  );
+  mainGrid.replaceChildren(...DEFAULT_CITIES.map((name) => createCard(name, false)));
   addedGrid.replaceChildren(...added.map((name) => createCard(name, true)));
   emptyAddedEl.hidden = added.length > 0;
   [...mainGrid.children, ...addedGrid.children].forEach(showWeather);
@@ -161,8 +147,10 @@ async function addCity(event) {
   const name = cityInput.value.trim();
 
   if (!name) return showMessage("Įveskite miesto pavadinimą.");
-  if (allCities().some((c) => normalize(c) === normalize(name)))
+  const allCities = [...DEFAULT_CITIES, ...added];
+  if (allCities.some((city) => normalize(city) === normalize(name))) {
     return showMessage("Šis miestas jau pridėtas.");
+  }
 
   addBtn.disabled = true;
   showMessage("Tikrinama...");
@@ -171,11 +159,11 @@ async function addCity(event) {
     if (!place) return showMessage("Tokio miesto nėra.");
 
     added.push(place.name);
-    localStorage.setItem("savedCities", JSON.stringify(added));
+    saveCities();
     cityInput.value = "";
     showMessage("");
     render();
-  } catch (err) {
+  } catch {
     showMessage("Nepavyko patikrinti miesto. Bandykite vėliau.");
   } finally {
     addBtn.disabled = false;
@@ -183,8 +171,8 @@ async function addCity(event) {
 }
 
 function removeCity(name) {
-  added = added.filter((c) => c !== name);
-  localStorage.setItem("savedCities", JSON.stringify(added));
+  added = added.filter((city) => city !== name);
+  saveCities();
   render();
 }
 

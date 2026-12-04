@@ -1,6 +1,5 @@
 const STORAGE_KEY = "cartList";
-const MESSAGE_TIMEOUT = 5000;
-const DIGITS_ONLY = /^\d+$/;
+const ONLY_DIGITS = /^\d+$/;
 
 const productForm = document.getElementById("product-form");
 const idInput = document.getElementById("product-id");
@@ -38,59 +37,42 @@ function findProduct(products, id) {
   return products.find((product) => product.id === id);
 }
 
-function normalizeNumber(value) {
-  return value.trim().replace(/^0+(?=\d)/, "");
+function readNumber(input) {
+  return input.value.trim().replace(/^0+(?=\d)/, "");
 }
 
-function readCode(input) {
-  const raw = input.value.trim();
-  if (!raw) {
-    return { error: "Please enter a product code." };
-  }
-  if (!DIGITS_ONLY.test(raw)) {
-    return { error: "Product code must contain only numbers." };
-  }
-  return { id: normalizeNumber(raw) };
-}
-
-function readProductForm() {
-  const id = idInput.value.trim();
-  const name = nameInput.value.trim();
-  const quantity = quantityInput.value.trim();
-
-  if (!id || !name || !quantity) {
-    return { error: "All fields must be filled in. Fields cannot contain only spaces." };
-  }
-  if (!DIGITS_ONLY.test(id)) {
-    return { error: "Product code must contain only numbers." };
-  }
-  if (!DIGITS_ONLY.test(quantity)) {
-    return { error: "Product quantity must be a whole number." };
-  }
-
+function readProduct() {
   return {
-    product: {
-      id: normalizeNumber(id),
-      name: name.replace(/\s+/g, " "),
-      quantity: normalizeNumber(quantity),
-    },
+    id: readNumber(idInput),
+    name: nameInput.value.trim().replace(/\s+/g, " "),
+    quantity: readNumber(quantityInput),
   };
 }
 
-const messageTimers = new Map();
+function checkCode(id) {
+  if (!id) return "Please enter a product code.";
+  if (!ONLY_DIGITS.test(id)) return "Product code must contain only numbers.";
+  return "";
+}
 
-function showMessage(element, text, type) {
+function checkProduct(product) {
+  if (!product.id || !product.name || !product.quantity) {
+    return "All fields must be filled in. Fields cannot contain only spaces.";
+  }
+  if (!ONLY_DIGITS.test(product.id)) return "Product code must contain only numbers.";
+  if (!ONLY_DIGITS.test(product.quantity)) return "Product quantity must be a whole number.";
+  return "";
+}
+
+function showMessage(element, text, type = "error") {
   element.textContent = text;
   element.className = `message message--${type}`;
   element.hidden = false;
 
-  clearTimeout(messageTimers.get(element));
-  messageTimers.set(
-    element,
-    setTimeout(() => {
-      element.hidden = true;
-    }, MESSAGE_TIMEOUT)
-  );
+  clearTimeout(element.hideTimer);
+  element.hideTimer = setTimeout(() => {
+    element.hidden = true;
+  }, 5000);
 }
 
 function createRow(product, selectable) {
@@ -109,7 +91,6 @@ function createRow(product, selectable) {
     row.classList.add("selectable");
     row.classList.toggle("selected", product.id === selectedId);
   }
-
   return row;
 }
 
@@ -126,100 +107,15 @@ function render() {
   cartEmpty.hidden = cartProducts.length > 0;
 }
 
-function fillForm(product) {
-  idInput.value = product.id;
-  nameInput.value = product.name;
-  quantityInput.value = product.quantity;
-  selectedId = product.id;
-}
-
 function resetProductForm() {
   productForm.reset();
   selectedId = null;
+  render();
   idInput.focus();
 }
 
-productForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-
-  const { product, error } = readProductForm();
-  if (error) {
-    showMessage(productMessage, error, "error");
-    return;
-  }
-
-  const products = loadProducts();
-  if (findProduct(products, product.id)) {
-    showMessage(
-      productMessage,
-      `A product with code ${product.id} already exists, so it was not added. Use "Edit item" to change it.`,
-      "error"
-    );
-    return;
-  }
-
-  products.push(product);
-  saveProducts(products);
-  resetProductForm();
-  render();
-  showMessage(productMessage, `Product "${product.name}" (code ${product.id}) was added.`, "success");
-});
-
-editBtn.addEventListener("click", () => {
-  const { product, error } = readProductForm();
-  if (error) {
-    showMessage(productMessage, error, "error");
-    return;
-  }
-
-  const products = loadProducts();
-  const existing = findProduct(products, product.id);
-  if (!existing) {
-    showMessage(
-      productMessage,
-      `There is no product with code ${product.id}. Use "Insert new" to add it.`,
-      "error"
-    );
-    return;
-  }
-
-  existing.name = product.name;
-  existing.quantity = product.quantity;
-  saveProducts(products);
-  resetProductForm();
-  render();
-  showMessage(productMessage, `Product with code ${product.id} was updated.`, "success");
-});
-
-deleteBtn.addEventListener("click", () => {
-  const { id, error } = readCode(idInput);
-  if (error) {
-    showMessage(productMessage, error, "error");
-    return;
-  }
-
-  const products = loadProducts();
-  const product = findProduct(products, id);
-  if (!product) {
-    showMessage(productMessage, `Product with code ${id} was not found.`, "error");
-    return;
-  }
-
-  if (!confirm(`Delete "${product.name}" (code ${id})?`)) {
-    return;
-  }
-
-  saveProducts(products.filter((item) => item.id !== id));
-  resetProductForm();
-  render();
-  showMessage(productMessage, `Product "${product.name}" (code ${id}) was deleted.`, "success");
-});
-
-idInput.addEventListener("input", () => {
-  const raw = idInput.value.trim();
-  const product = DIGITS_ONLY.test(raw)
-    ? findProduct(loadProducts(), normalizeNumber(raw))
-    : undefined;
+function fillFormFromCode() {
+  const product = findProduct(loadProducts(), readNumber(idInput));
 
   if (product) {
     nameInput.value = product.name;
@@ -230,56 +126,103 @@ idInput.addEventListener("input", () => {
     quantityInput.value = "";
     selectedId = null;
   }
-
   render();
-});
+}
 
 function selectRow(row) {
-  const product = findProduct(loadProducts(), row.dataset.id);
-  if (!product) return;
-
-  fillForm(product);
-  render();
+  if (!row) return;
+  idInput.value = row.dataset.id;
+  fillFormFromCode();
   nameInput.focus();
 }
 
-productsBody.addEventListener("click", (event) => {
-  const row = event.target.closest("tr");
-  if (row) selectRow(row);
+productForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const product = readProduct();
+  const error = checkProduct(product);
+  if (error) return showMessage(productMessage, error);
+
+  const products = loadProducts();
+  if (findProduct(products, product.id)) {
+    return showMessage(
+      productMessage,
+      `A product with code ${product.id} already exists, so it was not added. Use "Edit item" to change it.`
+    );
+  }
+
+  products.push(product);
+  saveProducts(products);
+  resetProductForm();
+  showMessage(productMessage, `Product "${product.name}" (code ${product.id}) was added.`, "success");
 });
 
-productsBody.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" && event.key !== " ") return;
-  const row = event.target.closest("tr");
-  if (!row) return;
-  event.preventDefault();
-  selectRow(row);
+editBtn.addEventListener("click", () => {
+  const product = readProduct();
+  const error = checkProduct(product);
+  if (error) return showMessage(productMessage, error);
+
+  const products = loadProducts();
+  const existing = findProduct(products, product.id);
+  if (!existing) {
+    return showMessage(
+      productMessage,
+      `There is no product with code ${product.id}. Use "Insert new" to add it.`
+    );
+  }
+
+  existing.name = product.name;
+  existing.quantity = product.quantity;
+  saveProducts(products);
+  resetProductForm();
+  showMessage(productMessage, `Product with code ${product.id} was updated.`, "success");
+});
+
+deleteBtn.addEventListener("click", () => {
+  const id = readNumber(idInput);
+  const error = checkCode(id);
+  if (error) return showMessage(productMessage, error);
+
+  const products = loadProducts();
+  const product = findProduct(products, id);
+  if (!product) return showMessage(productMessage, `Product with code ${id} was not found.`);
+  if (!confirm(`Delete "${product.name}" (code ${id})?`)) return;
+
+  saveProducts(products.filter((item) => item.id !== id));
+  resetProductForm();
+  showMessage(productMessage, `Product "${product.name}" (code ${id}) was deleted.`, "success");
 });
 
 findForm.addEventListener("submit", (event) => {
   event.preventDefault();
 
-  const { id, error } = readCode(findInput);
-  if (error) {
-    showMessage(cartMessage, error, "error");
-    return;
-  }
+  const id = readNumber(findInput);
+  const error = checkCode(id);
+  if (error) return showMessage(cartMessage, error);
 
   const product = findProduct(loadProducts(), id);
-  if (!product) {
-    showMessage(cartMessage, `Product with code ${id} was not found.`, "error");
-    return;
-  }
-
+  if (!product) return showMessage(cartMessage, `Product with code ${id} was not found.`);
   if (cartIds.includes(id)) {
-    showMessage(cartMessage, `"${product.name}" is already in the table.`, "info");
-    return;
+    return showMessage(cartMessage, `"${product.name}" is already in the table.`, "info");
   }
 
   cartIds.push(id);
   findForm.reset();
   render();
   showMessage(cartMessage, `"${product.name}" was added to the table.`, "success");
+});
+
+idInput.addEventListener("input", fillFormFromCode);
+
+productsBody.addEventListener("click", (event) => {
+  selectRow(event.target.closest("tr"));
+});
+
+productsBody.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    selectRow(event.target.closest("tr"));
+  }
 });
 
 window.addEventListener("storage", (event) => {
